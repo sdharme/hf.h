@@ -421,7 +421,7 @@ static bool hf__append(hf_context *ctx, const char *fmt, ...) {
   int n = vsnprintf(ctx->buf + ctx->end, room, fmt, ap);
   va_end(ap);
 
-  if (n < 0 || (size_t)n > room) {
+  if (n < 0 || (size_t)n >= room) {
     ctx->error = HF_ERROR_BUFFER_FULL;
     return false;
   }
