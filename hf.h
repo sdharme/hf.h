@@ -105,6 +105,10 @@ typedef int64_t HF_INTEGER_T;
 typedef double HF_DOUBLE_T;
 typedef _Bool HF_BOOL_T;
 
+// #define HF_IMPLEMENTATION
+// #define HF_FIELDS
+// #define HF_HEADERS
+
 #ifndef HF_BUFFER_SIZE
 #define HF_BUFFER_SIZE 512
 #endif
@@ -176,13 +180,13 @@ static inline void hf_clear_error(hf_context *ctx) { ctx->error = HF_ERROR_SUCCE
 #if defined(HF_HEADERS) && defined(HF_FIELDS)
 
 // Generate key flags
-enum __hf_key_id {
+enum hf__key_id {
 #define X(String, FlagIdentifier, Type, Name) __##FlagIdentifier,
   HF_FIELDS
 #undef X
 };
 
-enum __hf_key_flags {
+enum hf__key_flags {
 #define X(String, FlagIdentifier, Type, Name) FlagIdentifier = 1u << __##FlagIdentifier,
   HF_FIELDS
 #undef X
@@ -333,7 +337,7 @@ bool hf_message_send_sync(int fd, hf_context *ctx) {
   return true;
 }
 
-static char *__hf_parse_line(hf_context *ctx) {
+static char *hf__parse_line(hf_context *ctx) {
 
   assert(ctx->end > ctx->cur);
 
@@ -362,7 +366,7 @@ bool hf_parse_header(hf_context *ctx, const char **header) {
   assert(ctx->error == HF_ERROR_SUCCESS);
 
   ctx->cur = 0;
-  *header = __hf_parse_line(ctx);
+  *header = hf__parse_line(ctx);
   if (!*header || !**header || strchr(*header, '\n')) {
     ctx->error = HF_ERROR_MSG_MALFORMED;
     return false;
@@ -377,7 +381,7 @@ bool hf_parse_field(hf_context *ctx, const char **key, const char **val) {
   assert(val);
   assert(ctx->error == HF_ERROR_SUCCESS);
 
-  char *line = __hf_parse_line(ctx);
+  char *line = hf__parse_line(ctx);
   if (!line) {
     ctx->error = HF_ERROR_MSG_MALFORMED;
     return false;
@@ -408,7 +412,7 @@ bool hf_parse_field(hf_context *ctx, const char **key, const char **val) {
 
 bool hf_end_reached(hf_context *ctx) { return ctx->cur < ctx->end && ctx->buf[ctx->cur] == '\n'; }
 
-static bool __hf_append(hf_context *ctx, const char *fmt, ...) {
+static bool hf__append(hf_context *ctx, const char *fmt, ...) {
 
   size_t room = sizeof(ctx->buf) - ctx->end;
 
@@ -430,10 +434,10 @@ bool hf_append_header(hf_context *ctx, const char *header) {
 
   assert(ctx->error == HF_ERROR_SUCCESS);
   hf_clear_buffer(ctx);
-  return __hf_append(ctx, "%s\n", header);
+  return hf__append(ctx, "%s\n", header);
 }
 
-static bool __hf_put(hf_context *ctx, char c) {
+static bool hf__put(hf_context *ctx, char c) {
 
   if (ctx->end >= sizeof(ctx->buf)) {
     ctx->error = HF_ERROR_BUFFER_FULL;
@@ -448,40 +452,40 @@ bool hf_append_field_str(hf_context *ctx, const char *key, HF_STRING_T val) {
 
   assert(ctx->error == HF_ERROR_SUCCESS);
 
-  if (!__hf_append(ctx, "%s:", key))
+  if (!hf__append(ctx, "%s:", key))
     return false;
 
   /* every '\n' in the value becomes "\n " (continuation line) */
   for (; *val; ++val) {
-    if (!__hf_put(ctx, *val) || (*val == '\n' && !__hf_put(ctx, ' ')))
+    if (!hf__put(ctx, *val) || (*val == '\n' && !hf__put(ctx, ' ')))
       return false;
   }
 
-  return __hf_put(ctx, '\n');
+  return hf__put(ctx, '\n');
 }
 
 bool hf_append_field_int(hf_context *ctx, const char *key, HF_INTEGER_T val) {
 
   assert(ctx->error == HF_ERROR_SUCCESS);
-  return __hf_append(ctx, "%s:%" PRId64 "\n", key, val);
+  return hf__append(ctx, "%s:%" PRId64 "\n", key, val);
 }
 
 bool hf_append_field_dbl(hf_context *ctx, const char *key, HF_DOUBLE_T val) {
 
   assert(ctx->error == HF_ERROR_SUCCESS);
-  return __hf_append(ctx, "%s:%f\n", key, val);
+  return hf__append(ctx, "%s:%f\n", key, val);
 }
 
 bool hf_append_field_bool(hf_context *ctx, const char *key, HF_BOOL_T val) {
 
   assert(ctx->error == HF_ERROR_SUCCESS);
-  return __hf_append(ctx, "%s:%s\n", key, val ? "true" : "false");
+  return hf__append(ctx, "%s:%s\n", key, val ? "true" : "false");
 }
 
 bool hf_end_message(hf_context *ctx) {
 
   assert(ctx->error == HF_ERROR_SUCCESS);
-  return __hf_append(ctx, "\n");
+  return hf__append(ctx, "\n");
 }
 
 const char *hf_get_error_string(hf_context *ctx) {
@@ -511,13 +515,13 @@ const char *hf_get_error_string(hf_context *ctx) {
 
 #if defined(HF_HEADERS) && defined(HF_FIELDS)
 
-static inline bool __hf_tostr(HF_STRING_T *dest, const char *src) {
+static inline bool hf__tostr(HF_STRING_T *dest, const char *src) {
 
   *dest = src;
   return true;
 }
 
-static inline bool __hf_toint(HF_INTEGER_T *dest, const char *src) {
+static inline bool hf__toint(HF_INTEGER_T *dest, const char *src) {
 
   if (!*src || strchr(src, '\n'))
     return false;
@@ -538,7 +542,7 @@ static inline bool __hf_toint(HF_INTEGER_T *dest, const char *src) {
   return true;
 }
 
-static inline bool __hf_todbl(HF_DOUBLE_T *dest, const char *src) {
+static inline bool hf__todbl(HF_DOUBLE_T *dest, const char *src) {
 
   if (!*src || strchr(src, '\n'))
     return false;
@@ -556,7 +560,7 @@ static inline bool __hf_todbl(HF_DOUBLE_T *dest, const char *src) {
   return true;
 }
 
-static inline bool __hf_tobool(HF_BOOL_T *dest, const char *src) {
+static inline bool hf__tobool(HF_BOOL_T *dest, const char *src) {
 
   if (strcmp(src, "true") == 0) {
     *dest = true;
@@ -607,10 +611,10 @@ bool hf_message_parse(hf_context *ctx, hf_message *msg) {
 #define X(String, FlagIdentifier, Type, Name)                                                                          \
   else if ((vmask & FlagIdentifier) && strcmp(key, String) == 0) {                                                     \
     if (!(_Generic((msg->Name),                                                                                        \
-              HF_STRING_T: __hf_tostr,                                                                                 \
-              HF_INTEGER_T: __hf_toint,                                                                                \
-              HF_DOUBLE_T: __hf_todbl,                                                                                 \
-              HF_BOOL_T: __hf_tobool))(&msg->Name, val)) {                                                             \
+              HF_STRING_T: hf__tostr,                                                                                  \
+              HF_INTEGER_T: hf__toint,                                                                                 \
+              HF_DOUBLE_T: hf__todbl,                                                                                  \
+              HF_BOOL_T: hf__tobool))(&msg->Name, val)) {                                                              \
       ctx->error = HF_ERROR_MSG_CONVERSION_ERROR;                                                                      \
       return false;                                                                                                    \
     }                                                                                                                  \
