@@ -1,5 +1,5 @@
 /*
- * HF — Header Fields v0.2.0
+ * HF — Header Fields v0.3.0
  *
  * Message Format
  * --------------
@@ -16,6 +16,17 @@
  *     \n
  *
  * An empty line marks the end of the message.
+ *
+ * A value may be empty ("key:") and may span multiple lines.
+ * Each continuation line then must start with a single space:
+ *
+ *     key:line1\n
+ *      line2\n
+ *      \n
+ *      line4\n
+ *
+ * Only strings values are allowed to be empty or multi-line.
+ * Integer, double and bool values must be non-empty and single-line.
  *
  * Supported Value Types
  * ---------------------
@@ -327,9 +338,18 @@ static char *__hf_parse_line(hf_context *ctx) {
   assert(ctx->end > ctx->cur);
 
   char *start = ctx->buf + ctx->cur;
-  char *end = (char *)memchr(start, '\n', ctx->end - ctx->cur);
-  if (!end)
-    return NULL;
+  char *limit = ctx->buf + ctx->end;
+  char *end = start;
+
+  /* a '\n' followed by ' ' is a continuation, not the end of the line */
+  for (;;) {
+    end = (char *)memchr(end, '\n', limit - end);
+    if (!end)
+      return NULL;
+    if (end + 1 >= limit || end[1] != ' ')
+      break;
+    ++end;
+  }
 
   *end = '\0';
   ctx->cur += (end - start) + 1;
@@ -343,7 +363,7 @@ bool hf_parse_header(hf_context *ctx, const char **header) {
 
   ctx->cur = 0;
   *header = __hf_parse_line(ctx);
-  if (!*header || !**header) {
+  if (!*header || !**header || strchr(*header, '\n')) {
     ctx->error = HF_ERROR_MSG_MALFORMED;
     return false;
   }
@@ -366,14 +386,23 @@ bool hf_parse_field(hf_context *ctx, const char **key, const char **val) {
   *key = line;
   char *colon = strchr(line, ':');
 
-  /* check missing colon, key or value */
-  if (!colon || *key == colon || !colon[1]) {
+  /* check missing colon or key */
+  if (!colon || *key == colon) {
     ctx->error = HF_ERROR_MSG_MALFORMED;
     return false;
   }
 
   *colon = '\0';
   *val = colon + 1;
+
+  /* unfold continuation lines in place: drop the space after each '\n' */
+  char *w = colon + 1;
+  for (const char *r = colon + 1; *r; ++r) {
+    *w++ = *r;
+    if (*r == '\n' && r[1] == ' ')
+      ++r;
+  }
+  *w = '\0';
   return true;
 }
 
@@ -404,10 +433,31 @@ bool hf_append_header(hf_context *ctx, const char *header) {
   return __hf_append(ctx, "%s\n", header);
 }
 
+static bool __hf_put(hf_context *ctx, char c) {
+
+  if (ctx->end >= sizeof(ctx->buf)) {
+    ctx->error = HF_ERROR_BUFFER_FULL;
+    return false;
+  }
+
+  ctx->buf[ctx->end++] = c;
+  return true;
+}
+
 bool hf_append_field_str(hf_context *ctx, const char *key, HF_STRING_T val) {
 
   assert(ctx->error == HF_ERROR_SUCCESS);
-  return __hf_append(ctx, "%s:%s\n", key, val);
+
+  if (!__hf_append(ctx, "%s:", key))
+    return false;
+
+  /* every '\n' in the value becomes "\n " (continuation line) */
+  for (; *val; ++val) {
+    if (!__hf_put(ctx, *val) || (*val == '\n' && !__hf_put(ctx, ' ')))
+      return false;
+  }
+
+  return __hf_put(ctx, '\n');
 }
 
 bool hf_append_field_int(hf_context *ctx, const char *key, HF_INTEGER_T val) {
@@ -469,6 +519,9 @@ static inline bool __hf_tostr(HF_STRING_T *dest, const char *src) {
 
 static inline bool __hf_toint(HF_INTEGER_T *dest, const char *src) {
 
+  if (!*src || strchr(src, '\n'))
+    return false;
+
   char *endptr = NULL;
   long long val;
 
@@ -486,6 +539,9 @@ static inline bool __hf_toint(HF_INTEGER_T *dest, const char *src) {
 }
 
 static inline bool __hf_todbl(HF_DOUBLE_T *dest, const char *src) {
+
+  if (!*src || strchr(src, '\n'))
+    return false;
 
   char *endptr = NULL;
   double val;
@@ -612,6 +668,7 @@ bool hf_message_build(hf_context *ctx, hf_message *msg) {
  *
  *   0.1 (2026-01-20) Initial release
  *   0.2.0 (2026-05-01) Add support for boolean type HF_BOOL_T
+ *   0.3.0 (2026-12-07) Support multi-line strings, empty strings
  *
  */
 
