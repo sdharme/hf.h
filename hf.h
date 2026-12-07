@@ -144,13 +144,13 @@ bool hf_append_field_int(hf_context *ctx, const char *key, HF_INTEGER_T val);
 bool hf_append_field_dbl(hf_context *ctx, const char *key, HF_DOUBLE_T val);
 bool hf_append_field_bool(hf_context *ctx, const char *key, HF_BOOL_T val);
 
-#define hf_append_field(ctx, key, val)                                         \
-  _Generic((val),                                                              \
-      HF_STRING_T: hf_append_field_str,                                        \
-      char *: hf_append_field_str,                                             \
-      HF_INTEGER_T: hf_append_field_int,                                       \
-      int: hf_append_field_int,                                                \
-      HF_DOUBLE_T: hf_append_field_dbl,                                        \
+#define hf_append_field(ctx, key, val)                                                                                 \
+  _Generic((val),                                                                                                      \
+      HF_STRING_T: hf_append_field_str,                                                                                \
+      char *: hf_append_field_str,                                                                                     \
+      HF_INTEGER_T: hf_append_field_int,                                                                               \
+      int: hf_append_field_int,                                                                                        \
+      HF_DOUBLE_T: hf_append_field_dbl,                                                                                \
       HF_BOOL_T: hf_append_field_bool)((ctx), (key), (val))
 
 bool hf_end_message(hf_context *ctx);
@@ -160,9 +160,7 @@ const char *hf_get_error_string(hf_context *ctx);
 
 static inline hf_error hf_get_error_code(hf_context *ctx) { return ctx->error; }
 
-static inline void hf_clear_error(hf_context *ctx) {
-  ctx->error = HF_ERROR_SUCCESS;
-}
+static inline void hf_clear_error(hf_context *ctx) { ctx->error = HF_ERROR_SUCCESS; }
 
 #if defined(HF_HEADERS) && defined(HF_FIELDS)
 
@@ -174,8 +172,7 @@ enum __hf_key_id {
 };
 
 enum __hf_key_flags {
-#define X(String, FlagIdentifier, Type, Name)                                  \
-  FlagIdentifier = 1u << __##FlagIdentifier,
+#define X(String, FlagIdentifier, Type, Name) FlagIdentifier = 1u << __##FlagIdentifier,
   HF_FIELDS
 #undef X
 };
@@ -197,45 +194,30 @@ typedef struct _hf_message {
 bool hf_message_parse(hf_context *ctx, hf_message *msg);
 bool hf_message_build(hf_context *ctx, hf_message *msg);
 
-static inline void hf_message_set_header(hf_message *msg, hf_header header) {
-  msg->_header = header;
-}
+static inline void hf_message_set_header(hf_message *msg, hf_header header) { msg->_header = header; }
+static inline hf_header hf_message_get_header(hf_message *msg) { return msg->_header; }
 
-static inline hf_header hf_message_get_header(hf_message *msg) {
-  return msg->_header;
-}
-
-#define X(String, FlagIdentifier, Type, Name)                                  \
-                                                                               \
-  static inline Type hf_message_get_field_##Name(hf_message *msg) {            \
-    return msg->Name;                                                          \
-  }                                                                            \
-                                                                               \
-  static inline void hf_message_set_field_##Name(hf_message *msg, Type Name) { \
-    msg->Name = Name;                                                          \
-    msg->_mask |= FlagIdentifier;                                              \
-  }                                                                            \
-                                                                               \
-  static inline void hf_message_clear_field_##Name(hf_message *msg) {          \
-    msg->_mask &= ~FlagIdentifier;                                             \
-  }                                                                            \
-                                                                               \
-  static inline bool hf_message_has_field_##Name(hf_message *msg) {            \
-    return msg->_mask & FlagIdentifier;                                        \
-  }
+#define X(String, FlagIdentifier, Type, Name)                                                                          \
+                                                                                                                       \
+  static inline Type hf_message_get_field_##Name(hf_message *msg) { return msg->Name; }                                \
+                                                                                                                       \
+  static inline void hf_message_set_field_##Name(hf_message *msg, Type Name) {                                         \
+    msg->Name = Name;                                                                                                  \
+    msg->_mask |= FlagIdentifier;                                                                                      \
+  }                                                                                                                    \
+                                                                                                                       \
+  static inline void hf_message_clear_field_##Name(hf_message *msg) { msg->_mask &= ~FlagIdentifier; }                 \
+                                                                                                                       \
+  static inline bool hf_message_has_field_##Name(hf_message *msg) { return msg->_mask & FlagIdentifier; }
 
 HF_FIELDS
 #undef X
 
 static inline void hf_message_clear_fields(hf_message *msg) { msg->_mask = 0; }
 
-static inline bool hf_message_mask_has_all(hf_message *msg, uint16_t mask) {
-  return (msg->_mask & mask) == mask;
-}
+static inline bool hf_message_mask_has_all(hf_message *msg, uint16_t mask) { return (msg->_mask & mask) == mask; }
 
-static inline bool hf_message_mask_has_any(hf_message *msg, uint16_t mask) {
-  return (msg->_mask & mask);
-}
+static inline bool hf_message_mask_has_any(hf_message *msg, uint16_t mask) { return (msg->_mask & mask); }
 
 #endif // defined(HF_HEADERS) && defined(HF_FIELDS)
 
@@ -395,9 +377,7 @@ bool hf_parse_field(hf_context *ctx, const char **key, const char **val) {
   return true;
 }
 
-bool hf_end_reached(hf_context *ctx) {
-  return ctx->cur < ctx->end && ctx->buf[ctx->cur] == '\n';
-}
+bool hf_end_reached(hf_context *ctx) { return ctx->cur < ctx->end && ctx->buf[ctx->cur] == '\n'; }
 
 static bool __hf_append(hf_context *ctx, const char *fmt, ...) {
 
@@ -548,10 +528,10 @@ bool hf_message_parse(hf_context *ctx, hf_message *msg) {
 
   if (0) {
   }
-#define X(String, Identifier, ValidFieldsMask)                                 \
-  else if (strcmp(String, header) == 0) {                                      \
-    msg->_header = Identifier;                                                 \
-    vmask = ValidFieldsMask;                                                   \
+#define X(String, Identifier, ValidFieldsMask)                                                                         \
+  else if (strcmp(String, header) == 0) {                                                                              \
+    msg->_header = Identifier;                                                                                         \
+    vmask = ValidFieldsMask;                                                                                           \
   }
   HF_HEADERS
 #undef X
@@ -568,17 +548,17 @@ bool hf_message_parse(hf_context *ctx, hf_message *msg) {
 
     if (0) {
     }
-#define X(String, FlagIdentifier, Type, Name)                                  \
-  else if ((vmask & FlagIdentifier) && strcmp(key, String) == 0) {             \
-    if (!(_Generic((msg->Name),                                                \
-              HF_STRING_T: __hf_tostr,                                         \
-              HF_INTEGER_T: __hf_toint,                                        \
-              HF_DOUBLE_T: __hf_todbl,                                         \
-              HF_BOOL_T: __hf_tobool))(&msg->Name, val)) {                     \
-      ctx->error = HF_ERROR_MSG_CONVERSION_ERROR;                              \
-      return false;                                                            \
-    }                                                                          \
-    msg->_mask |= FlagIdentifier;                                              \
+#define X(String, FlagIdentifier, Type, Name)                                                                          \
+  else if ((vmask & FlagIdentifier) && strcmp(key, String) == 0) {                                                     \
+    if (!(_Generic((msg->Name),                                                                                        \
+              HF_STRING_T: __hf_tostr,                                                                                 \
+              HF_INTEGER_T: __hf_toint,                                                                                \
+              HF_DOUBLE_T: __hf_todbl,                                                                                 \
+              HF_BOOL_T: __hf_tobool))(&msg->Name, val)) {                                                             \
+      ctx->error = HF_ERROR_MSG_CONVERSION_ERROR;                                                                      \
+      return false;                                                                                                    \
+    }                                                                                                                  \
+    msg->_mask |= FlagIdentifier;                                                                                      \
   }
     HF_FIELDS
 #undef X
@@ -598,11 +578,11 @@ bool hf_message_build(hf_context *ctx, hf_message *msg) {
   uint16_t mask = 0;
 
   switch (msg->_header) {
-#define X(String, Identifier, ValidFieldsMask)                                 \
-  case Identifier:                                                             \
-    if (!hf_append_header(ctx, String))                                        \
-      return false;                                                            \
-    mask = ValidFieldsMask;                                                    \
+#define X(String, Identifier, ValidFieldsMask)                                                                         \
+  case Identifier:                                                                                                     \
+    if (!hf_append_header(ctx, String))                                                                                \
+      return false;                                                                                                    \
+    mask = ValidFieldsMask;                                                                                            \
     break;
     HF_HEADERS
 #undef X
@@ -610,10 +590,10 @@ bool hf_message_build(hf_context *ctx, hf_message *msg) {
     assert(0 && "unreachable");
   }
 
-#define X(String, FlagIdentifier, Type, Name)                                  \
-  if (FlagIdentifier & mask & msg->_mask) {                                    \
-    if (!hf_append_field(ctx, String, msg->Name))                              \
-      return false;                                                            \
+#define X(String, FlagIdentifier, Type, Name)                                                                          \
+  if (FlagIdentifier & mask & msg->_mask) {                                                                            \
+    if (!hf_append_field(ctx, String, msg->Name))                                                                      \
+      return false;                                                                                                    \
   }
   HF_FIELDS
 #undef X
