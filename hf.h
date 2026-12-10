@@ -25,7 +25,7 @@
  *      \n
  *      line4\n
  *
- * Only strings values are allowed to be empty or multi-line.
+ * Only string values are allowed to be empty or multi-line.
  * Integer, double and bool values must be non-empty and single-line.
  *
  * Supported Value Types
