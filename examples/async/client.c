@@ -1,3 +1,5 @@
+// TODO: demonstrate hf_message_send_async(...), Currently sends synchronously.
+
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
