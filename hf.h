@@ -181,13 +181,13 @@ static inline void hf_clear_error(hf_context *ctx) { ctx->error = HF_ERROR_SUCCE
 
 // Generate key flags
 enum hf__key_id {
-#define X(String, FlagIdentifier, Type, Name) __##FlagIdentifier,
+#define X(String, FlagIdentifier, Type, Name) hf__##FlagIdentifier,
   HF_FIELDS
 #undef X
 };
 
 enum hf__key_flags {
-#define X(String, FlagIdentifier, Type, Name) FlagIdentifier = 1u << __##FlagIdentifier,
+#define X(String, FlagIdentifier, Type, Name) FlagIdentifier = 1u << hf__##FlagIdentifier,
   HF_FIELDS
 #undef X
 };
