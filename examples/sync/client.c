@@ -40,9 +40,10 @@ int main(void) {
   hf_context ctx = {0};
 
   hf_append_header(&ctx, "MESSAGE");
-  hf_append_field(&ctx, "str", "Hello from client!");
-  hf_append_field(&ctx, "int", 456);
-  hf_append_field(&ctx, "dbl", 3.141592);
+  hf_append_field(&ctx, "string", "Hello from client!");
+  hf_append_field(&ctx, "integer", 456);
+  hf_append_field(&ctx, "multi-line-string", "\n /\\_/\\\n( o.o )   Memento Mori\n > ^ <");
+  hf_append_field(&ctx, "double", 3.141592);
   hf_end_message(&ctx);
 
   if (!hf_message_send_sync(fd, &ctx)) {
