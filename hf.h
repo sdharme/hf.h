@@ -485,7 +485,7 @@ bool hf_append_field_bool(hf_context *ctx, const char *key, HF_BOOL_T val) {
 bool hf_end_message(hf_context *ctx) {
 
   assert(ctx->error == HF_ERROR_SUCCESS);
-  return hf__append(ctx, "\n");
+  return hf__put(ctx, '\n');
 }
 
 const char *hf_get_error_string(hf_context *ctx) {
